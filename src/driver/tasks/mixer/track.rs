@@ -216,9 +216,16 @@ impl<'a> InternalTrack {
                 (Err(InputReadyingError::Waiting), None)
             },
             InputState::Preparing(info) => {
-                let queued_seek = info.queued_seek.take();
+                let result = info.callback.try_recv();
 
-                let orig_out = match info.callback.try_recv() {
+                // This runs every tick: a queued seek must stay queued until there
+                // is a result to apply it to, else its callback is dropped unanswered.
+                let queued_seek = match result {
+                    Err(TryRecvError::Empty) => None,
+                    _ => info.queued_seek.take(),
+                };
+
+                let orig_out = match result {
                     Ok(MixerInputResultMessage::Built(parsed, rec)) => {
                         *input = InputState::Ready(parsed, rec);
                         mix_state.reset();

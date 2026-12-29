@@ -264,7 +264,37 @@ impl<T> TrackCallback<T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{constants::test_data::FILE_WAV_TARGET, driver::Driver, input::File, Config};
+    use crate::{
+        constants::test_data::FILE_WAV_TARGET,
+        driver::Driver,
+        input::{AudioStream, AudioStreamError, Compose, File, Input},
+        Config,
+    };
+    use symphonia_core::io::MediaSource;
+
+    /// A file which takes `delay` to open, as a network source does.
+    struct SlowFile {
+        file: File<&'static str>,
+        delay: Duration,
+    }
+
+    #[async_trait::async_trait]
+    impl Compose for SlowFile {
+        fn create(&mut self) -> Result<AudioStream<Box<dyn MediaSource>>, AudioStreamError> {
+            Err(AudioStreamError::Unsupported)
+        }
+
+        async fn create_async(
+            &mut self,
+        ) -> Result<AudioStream<Box<dyn MediaSource>>, AudioStreamError> {
+            tokio::time::sleep(self.delay).await;
+            self.file.create_async().await
+        }
+
+        fn should_create_async(&self) -> bool {
+            true
+        }
+    }
 
     #[tokio::test]
     #[ntest::timeout(10_000)]
@@ -296,6 +326,29 @@ mod tests {
         let answer = callback.result_async().await;
         assert!(answer.is_ok());
         let answer = answer.unwrap();
+        let delta = Duration::from_millis(100);
+        assert!(answer > target - delta && answer < target + delta);
+    }
+
+    #[tokio::test]
+    #[ntest::timeout(10_000)]
+    async fn seek_while_preparing_is_kept_until_the_track_is_ready() {
+        let (t_handle, config) = Config::test_cfg(true);
+        let mut driver = Driver::new(config.clone());
+
+        let handle = driver.play(Track::from(Input::Lazy(Box::new(SlowFile {
+            file: File::new(FILE_WAV_TARGET),
+            delay: Duration::from_millis(300),
+        }))));
+        t_handle.spawn_ticker();
+
+        // Let the mixer start on the track, so that the seek finds it preparing.
+        while handle.get_info().await.unwrap().ready != ReadyState::Preparing {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+
+        let target = Duration::from_millis(500);
+        let answer = handle.seek(target).result_async().await.unwrap();
         let delta = Duration::from_millis(100);
         assert!(answer > target - delta && answer < target + delta);
     }
