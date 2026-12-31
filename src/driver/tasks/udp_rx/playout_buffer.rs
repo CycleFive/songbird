@@ -8,6 +8,8 @@ pub struct StoredPacket {
     pub packet: Bytes,
     // We need to store this as it's possible that a user can change config modes.
     pub decrypted: bool,
+    /// Bytes after the audio in the payload.
+    pub tail: usize,
 }
 
 /// Determines whether an SSRC's packets should be decoded.
