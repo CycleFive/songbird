@@ -1,7 +1,7 @@
 //! Utility methods for seeking or decoding.
 
 use crate::constants::*;
-use opus2::{Channels, Decoder, Result as OpusResult};
+use crate::driver::opus::{Channels, Decoder, Result as OpusResult};
 use std::{mem, time::Duration};
 
 /// Calculates the sample position in a `FloatPCM` stream from a timestamp.

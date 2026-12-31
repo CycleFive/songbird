@@ -16,6 +16,7 @@ mod crypto;
 #[cfg(feature = "receive")]
 mod decode_mode;
 mod mix_mode;
+pub mod opus;
 pub mod retry;
 mod scheduler;
 pub(crate) mod tasks;
@@ -43,6 +44,8 @@ pub use test_config::*;
 #[cfg(any(test, feature = "internals"))]
 pub use test_impls::*;
 
+/// Opus encoder bitrate settings.
+pub use self::opus::Bitrate;
 #[cfg(feature = "builtin-queue")]
 use crate::tracks::TrackQueue;
 use crate::{
@@ -60,8 +63,6 @@ use core::{
     task::{Context, Poll},
 };
 use flume::{r#async::RecvFut, SendError, Sender};
-/// Opus encoder bitrate settings.
-pub use opus2::{self as opus, Bitrate};
 #[cfg(feature = "builtin-queue")]
 use std::time::Duration;
 #[allow(unused_imports)]

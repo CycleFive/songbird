@@ -15,6 +15,7 @@ use super::{
     error::{Error, Result},
     message::*,
 };
+use crate::driver::opus::{Application as CodingMode, Bitrate, Encoder as OpusEncoder, SoftClip};
 use crate::{
     constants::*,
     driver::{CryptoMode, MixMode},
@@ -29,7 +30,6 @@ use discortp::{
     MutablePacket,
 };
 use flume::{Receiver, SendError, Sender, TryRecvError};
-use opus2::{Application as CodingMode, Bitrate, Encoder as OpusEncoder, SoftClip};
 use rand::random;
 use rubato::{FftFixedOut, Resampler};
 use std::{
@@ -106,7 +106,7 @@ impl Mixer {
         let bitrate = DEFAULT_BITRATE;
         let encoder = new_encoder(bitrate, config.mix_mode)
             .expect("Failed to create encoder in mixing thread with known-good values.");
-        let soft_clip = SoftClip::new(config.mix_mode.to_opus());
+        let soft_clip = SoftClip::new(config.mix_mode.channels());
 
         let keepalive_packet = [0u8; MutableKeepalivePacket::minimum_packet_size()];
 
@@ -290,7 +290,7 @@ impl Mixer {
             },
             MixerMessage::SetConfig(new_config) => {
                 if new_config.mix_mode != self.config.mix_mode {
-                    self.soft_clip = SoftClip::new(new_config.mix_mode.to_opus());
+                    self.soft_clip = SoftClip::new(new_config.mix_mode.channels());
                     if let Ok(enc) = new_encoder(self.bitrate, new_config.mix_mode) {
                         self.encoder = enc;
                     } else {
@@ -519,7 +519,7 @@ impl Mixer {
     #[inline]
     pub fn mix_and_build_packet(&mut self, packet: &mut [u8]) -> Result<usize> {
         // symph_mix is an `AudioBuffer` (planar format), we need to convert this
-        // later into an interleaved `SampleBuffer` for libopus.
+        // later into an interleaved `SampleBuffer` for the Opus encoder.
         self.symph_mix.clear();
         self.symph_mix.render_reserved(Some(MONO_FRAME_SIZE));
         self.resample_scratch.clear();

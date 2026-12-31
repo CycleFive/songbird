@@ -72,7 +72,7 @@ pub fn mix_symph_indiv(
                     let sample_ct = if buf.is_empty() || buf.len() > i32::MAX as usize {
                         None
                     } else {
-                        Some(opus2::packet::get_nb_samples(buf, SAMPLE_RATE))
+                        Some(crate::driver::opus::packet_samples(buf, SAMPLE_RATE))
                     };
 
                     // We don't actually block passthrough until a few violations are

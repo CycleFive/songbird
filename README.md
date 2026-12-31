@@ -22,7 +22,7 @@ Songbird's gateway functionality requires you to specify the `GUILD_VOICE_STATES
 
 ## Codec support
 Songbird supports all [codecs and formats provided by Symphonia] (pure-Rust), with Opus support
-provided by [opus2] (an FFI wrapper for libopus).
+provided by [opus-pure], which is written in Rust and needs no libopus.
 
 **By default, *Songbird will not request any codecs from Symphonia*.** To change this, in your own
 project you will need to depend on Symphonia as well.
@@ -42,15 +42,6 @@ features = ["aac", "mp3", "isomp4", "alac"] # ...as well as any extras you need!
 
 ## Dependencies
 Songbird needs a few system dependencies before you can use it.
-
-- Opus - Audio codec that Discord uses.
-[opus2] will use installed libopus binaries if available via pkgconf on Linux/MacOS, otherwise you will need to install cmake to build opus from source.
-This is always the case on Windows.
-For Unix systems, you can install the library with `apt install libopus-dev` on Ubuntu or `pacman -S opus` on Arch Linux.
-If you do not have it installed it will be built for you. However, you will need a C compiler and the GNU autotools installed.
-Again, these can be installed with `apt install build-essential autoconf automake libtool m4` on Ubuntu or `pacman -S base-devel` on Arch Linux.
-
-This is a required dependency. Songbird cannot work without it.
 
 - yt-dlp / youtube-dl / (similar forks) - Audio/Video download tool.
 yt-dlp can be installed [according to the installation instructions on the main repo].
@@ -75,7 +66,7 @@ Songbird's logo is based upon the copyright-free image ["Black-Capped Chickadee"
 [this crate's examples directory]: https://github.com/serenity-rs/songbird/tree/current/examples
 [our contributor guidelines]: CONTRIBUTING.md
 [codecs and formats provided by Symphonia]: https://github.com/pdeljanov/Symphonia#formats-demuxers
-[opus2]: https://github.com/cijiugechu/opus2
+[opus-pure]: https://github.com/stephenberry/opus-pure
 [according to the installation instructions on the main repo]: https://github.com/yt-dlp/yt-dlp#installation
 
 <!-- Badges -->

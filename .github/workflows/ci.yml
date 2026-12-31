@@ -101,10 +101,6 @@ jobs:
           toolchain: nightly
       - name: Setup cache
         uses: Swatinem/rust-cache@v2
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libopus-dev
       - name: Build docs
         env:
           RUSTDOCFLAGS: -D rustdoc::broken_intra_doc_links
@@ -125,11 +121,6 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: examples
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libopus-dev
-
       - name: Build serenity/voice
         working-directory: examples
         run: cargo build -p voice

@@ -1,4 +1,11 @@
 use super::{compressed_cost_per_sec, default_config, CodecCacheError, ToAudioBytes};
+use crate::driver::opus::{
+    Application,
+    Bitrate,
+    Channels,
+    Encoder as OpusEncoder,
+    Error as OpusError,
+};
 use crate::{
     constants::*,
     input::{
@@ -9,7 +16,6 @@ use crate::{
     },
 };
 use byteorder::{LittleEndian, ReadBytesExt, WriteBytesExt};
-use opus2::{Application, Bitrate, Channels, Encoder as OpusEncoder, ErrorCode as OpusErrorCode};
 use std::{
     io::{
         Cursor,
@@ -44,7 +50,7 @@ use tracing::{debug, trace};
 pub struct Config {
     /// Registry of audio codecs supported by the driver.
     ///
-    /// Defaults to [`get_codec_registry`], which adds opus2-based Opus codec support
+    /// Defaults to [`get_codec_registry`], which adds Opus codec support
     /// to all of Symphonia's default codecs.
     pub codec_registry: &'static CodecRegistry,
     /// Registry of the muxers and container formats supported by the driver.
@@ -182,7 +188,7 @@ impl Compressed {
         let metadata = create_metadata(
             &mut parsed.meta,
             format_meta,
-            &mut encoder,
+            &encoder,
             chan_count as u8,
             encoding,
         )?;
@@ -219,7 +225,7 @@ impl Compressed {
 fn create_metadata(
     probe_metadata: &mut ProbedMetadata,
     track_metadata: Option<&MetadataRevision>,
-    opus: &mut OpusEncoder,
+    opus: &OpusEncoder,
     channels: u8,
     encoding: Option<String>,
 ) -> Result<DcaMetadata, CodecCacheError> {
@@ -233,27 +239,27 @@ fn create_metadata(
         },
     };
 
-    let abr = match opus.get_bitrate()? {
+    let abr = match opus.bitrate() {
         Bitrate::Bits(i) => Some(i as u64),
         Bitrate::Auto => None,
         Bitrate::Max => Some(510_000),
     };
 
-    let mode = match opus.get_application()? {
+    let mode = match opus.application() {
         Application::Voip => "voip",
         Application::Audio => "music",
         Application::LowDelay => "lowdelay",
     }
     .to_string();
 
-    let sample_rate = opus.get_sample_rate()?;
+    let sample_rate = opus.sample_rate();
 
     let opus = Opus {
         mode,
         sample_rate,
         frame_size: MONO_FRAME_BYTE_SIZE as u64,
         abr,
-        vbr: opus.get_vbr()?,
+        vbr: opus.vbr(),
         channels: channels.min(2),
     };
 
@@ -419,7 +425,7 @@ where
                             self.last_frame.truncate(pkt_len);
                             break;
                         },
-                        Err(e) if e.code() == OpusErrorCode::BufferTooSmall => {
+                        Err(OpusError::BufferTooSmall { .. }) => {
                             // If we need more capacity to encode this frame, then take it.
                             trace!("Resizing inner buffer (+256).");
                             self.last_frame.resize(self.last_frame.len() + 256, 0);

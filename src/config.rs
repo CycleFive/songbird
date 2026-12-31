@@ -159,7 +159,7 @@ pub struct Config {
 
     #[cfg(feature = "driver")]
     #[derivative(Debug = "ignore")]
-    /// Registry of the inner codecs supported by the driver, adding opus2-based
+    /// Registry of the inner codecs supported by the driver, adding
     /// Opus codec support to all of Symphonia's default codecs.
     ///
     /// Defaults to [`get_codec_registry`].

@@ -10,14 +10,14 @@ license = "ISC"
 name = "songbird"
 readme = "README.md"
 repository = "https://github.com/serenity-rs/songbird.git"
-rust-version = "1.83.0"
+rust-version = "1.88.0"
 version = "0.6.1"
 
 [dependencies]
 aead = { optional = true, version = "0.5.2" }
 aes-gcm = { optional = true, version = "0.10.3" }
 async-trait = { optional = true, version = "0.1" }
-opus2 = { optional = true, version = "0.4.0" }
+opus-pure = { optional = true, version = "0.2.7" }
 byteorder = { optional = true, version = "1" }
 bytes = { optional = true, version = "1" }
 chacha20poly1305 = { optional = true, version = "0.10.1" }
@@ -98,7 +98,7 @@ driver = [
     "dep:aead",
     "dep:aes-gcm",
     "dep:async-trait",
-    "dep:opus2",
+    "dep:opus-pure",
     "dep:byteorder",
     "dep:bytes",
     "dep:chacha20poly1305",

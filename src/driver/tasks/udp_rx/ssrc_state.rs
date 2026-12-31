@@ -1,4 +1,5 @@
 use super::*;
+use crate::driver::opus::{Decoder as OpusDecoder, Error as OpusError};
 use crate::{
     driver::{
         tasks::error::{Error, Result},
@@ -9,7 +10,6 @@ use crate::{
     events::context_data::{RtpData, VoiceData},
 };
 use discortp::{rtp::RtpExtensionPacket, Packet, PacketSize};
-use opus2::{Decoder as OpusDecoder, ErrorCode};
 use tracing::{error, warn};
 
 #[derive(Debug)]
@@ -112,7 +112,7 @@ impl SsrcState {
             let dest_samples = (&mut audio[..])
                 .try_into()
                 .expect("Decode logic will cap decode buffer size at i32::MAX.");
-            let len = self.decoder.decode(&[], dest_samples, false)?;
+            let len = self.decoder.decode(&[], dest_samples)?;
             audio.truncate(2 * len);
 
             out.decoded_voice = Some(audio);
@@ -146,7 +146,7 @@ impl SsrcState {
                 let dest_samples = (&mut out[..])
                     .try_into()
                     .expect("Decode logic will cap decode buffer size at i32::MAX.");
-                if let Err(e) = self.decoder.decode(&[], dest_samples, false) {
+                if let Err(e) = self.decoder.decode(&[], dest_samples) {
                     warn!("Issue while decoding for missed packet: {:?}.", e);
                 }
             }
@@ -158,7 +158,7 @@ impl SsrcState {
             // This should scan up to find the "correct" size that a source is using,
             // and then remember that.
             loop {
-                let tried_audio_len = self.decoder.decode(&data[start..], &mut out, false);
+                let tried_audio_len = self.decoder.decode(&data[start..], &mut out);
                 match tried_audio_len {
                     Ok(audio_len) => {
                         // Decoding to stereo: audio_len refers to sample count irrespective of channel count.
@@ -167,15 +167,14 @@ impl SsrcState {
 
                         break;
                     },
-                    Err(e) if e.code() == ErrorCode::BufferTooSmall => {
+                    Err(OpusError::BufferTooSmall { .. }) =>
                         if self.decode_size.can_bump_up() {
                             self.decode_size = self.decode_size.bump_up();
                             out = vec![0; self.decode_size.len()];
                         } else {
                             error!("Received packet larger than Opus standard maximum,");
                             return Err(Error::IllegalVoicePacket);
-                        }
-                    },
+                        },
                     Err(e) => {
                         error!("Failed to decode received packet: {:?}.", e);
                         return Err(e.into());

@@ -280,12 +280,10 @@ impl FormatReader for DcaReader {
         let buf = self.source.read_boxed_slice_exact(p_len as usize)?;
 
         if buf.is_empty() || buf.len() > i32::MAX as usize {
-            return symph_err::decode_error(
-                "Packet was not a valid Opus packet: too large for opus2.",
-            );
+            return symph_err::decode_error("Packet was not a valid Opus packet: too large.");
         }
 
-        let sample_ct = opus2::packet::get_nb_samples(&buf, SAMPLE_RATE).or_else(|_| {
+        let sample_ct = crate::driver::opus::packet_samples(&buf, SAMPLE_RATE).or_else(|_| {
             symph_err::decode_error(
                 "Packet was not a valid Opus packet: couldn't read sample count.",
             )

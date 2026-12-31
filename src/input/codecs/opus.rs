@@ -1,5 +1,5 @@
 use crate::constants::*;
-use opus2::{Channels, Decoder as Opus2Decoder, ErrorCode};
+use crate::driver::opus::{Channels, Decoder as InnerDecoder, Error};
 use symphonia_core::{
     audio::{AsAudioBufferRef, AudioBuffer, AudioBufferRef, Layout, Signal, SignalSpec},
     codecs::{
@@ -14,22 +14,13 @@ use symphonia_core::{
     formats::Packet,
 };
 
-/// Opus decoder for symphonia, based on libopus v1.5 (via [`opus2`]).
+/// Opus decoder for symphonia.
 pub struct OpusDecoder {
-    inner: Opus2Decoder,
+    inner: InnerDecoder,
     params: CodecParameters,
     buf: AudioBuffer<f32>,
     rawbuf: Vec<f32>,
 }
-
-/// # SAFETY
-/// The underlying Opus decoder (currently) requires only a `&self` parameter
-/// to decode given packets, which is likely a mistaken decision.
-///
-/// This struct makes stronger assumptions and only touches FFI decoder state with a
-/// `&mut self`, preventing data races via `&OpusDecoder` as required by `impl Sync`.
-/// No access to other internal state relies on unsafety or crosses FFI.
-unsafe impl Sync for OpusDecoder {}
 
 impl OpusDecoder {
     fn decode_inner(&mut self, packet: &Packet) -> SymphResult<()> {
@@ -38,12 +29,9 @@ impl OpusDecoder {
                 return decode_error("Opus packet was too large (greater than i32::MAX bytes).");
             }
 
-            match self
-                .inner
-                .decode_float(packet.buf(), &mut self.rawbuf, false)
-            {
+            match self.inner.decode_float(packet.buf(), &mut self.rawbuf) {
                 Ok(v) => break v,
-                Err(e) if e.code() == ErrorCode::BufferTooSmall => {
+                Err(Error::BufferTooSmall { .. }) => {
                     // double the buffer size
                     // correct behav would be to mirror the decoder logic in the udp_rx set.
                     let new_size = (self.rawbuf.len() * 2).min(i32::MAX as usize);
@@ -81,7 +69,7 @@ impl OpusDecoder {
 
 impl Decoder for OpusDecoder {
     fn try_new(params: &CodecParameters, _options: &DecoderOptions) -> SymphResult<Self> {
-        let inner = Opus2Decoder::new(SAMPLE_RATE, Channels::Stereo).unwrap();
+        let inner = InnerDecoder::new(SAMPLE_RATE, Channels::Stereo).unwrap();
 
         let mut params = params.clone();
         params.with_sample_rate(SAMPLE_RATE_RAW as u32);
@@ -101,7 +89,7 @@ impl Decoder for OpusDecoder {
         &[symphonia_core::support_codec!(
             CODEC_TYPE_OPUS,
             "opus",
-            "libopus (1.5+, opus2)"
+            "Opus (opus-pure)"
         )]
     }
 

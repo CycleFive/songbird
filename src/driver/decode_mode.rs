@@ -1,4 +1,4 @@
-use opus2::Channels as OpusChannels;
+use crate::driver::opus::Channels as OpusChannels;
 
 /// Decode behaviour for received RTP packets within the driver.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]

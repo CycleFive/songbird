@@ -1,9 +1,9 @@
 //! Constants affecting driver function and API handling.
 
 #[cfg(feature = "driver")]
-use discortp::rtp::RtpType;
+use crate::driver::opus::Bitrate;
 #[cfg(feature = "driver")]
-use opus2::Bitrate;
+use discortp::rtp::RtpType;
 use std::time::Duration;
 
 #[cfg(feature = "driver")]

@@ -1,5 +1,5 @@
+use crate::driver::opus::Error as OpusError;
 use crate::{error::JsonError, input::AudioStreamError};
-use opus2::Error as OpusError;
 use std::{
     error::Error as StdError,
     fmt::{Display, Formatter, Result as FmtResult},
