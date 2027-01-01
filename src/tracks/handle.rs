@@ -270,7 +270,7 @@ mod tests {
         input::{AudioStream, AudioStreamError, Compose, File, Input},
         Config,
     };
-    use symphonia_core::io::MediaSource;
+    use symphonia::core::io::MediaSource;
 
     /// A file which takes `delay` to open, as a network source does.
     struct SlowFile {

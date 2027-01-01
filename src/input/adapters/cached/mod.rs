@@ -11,9 +11,7 @@ mod util;
 pub(crate) use self::util::*;
 pub use self::{compressed::*, decompressed::*, error::*, hint::*, memory::*};
 
-use crate::constants::*;
-use crate::driver::opus::Bitrate;
-use crate::input::utils;
+use crate::{constants::*, driver::opus::Bitrate, input::utils};
 use std::{mem, time::Duration};
 use streamcatcher::{Config as ScConfig, GrowthStrategy};
 
