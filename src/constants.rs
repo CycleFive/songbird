@@ -133,4 +133,7 @@ pub mod test_data {
 
     /// Path to an MP4 (H264 + AAC) source which can be read via a File.
     pub const FILE_VID_TARGET: &str = "resources/ting-vid.mp4";
+
+    /// Path to a directory with an HLS playlist, whose segments need its `init.mp4`.
+    pub const HLS_DIR_TARGET: &str = "resources/hls";
 }
