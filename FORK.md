@@ -32,6 +32,7 @@ Syncing `current` never brings changes for serenity `next`. Those are in upstrea
 |---|---|
 | `pure-rust-opus` | The working branch. Cracktunes v0.66.0 and later. |
 | `current` | Copy of upstream's main branch. |
+| `symphonia-0.6` | `pure-rust-opus` plus what upstream's `serenity-next` gained in October 2026: symphonia 0.6, reqwest 0.13 and newer versions of most other dependencies. For cracktunes v0.67.0; `pure-rust-opus` takes it over once it has proved itself. |
 | `bot-template-experiment` | One commit from May 2026 on top of `serenity-next`: reqwest 0.13, so that [bot-template-rs](https://github.com/cycle-five/bot-template-rs) has one version of reqwest and not two. Cracktunes never used it, but bot-template-rs still builds from it. Upstream's `serenity-next` made the same move in October 2026, so bot-template-rs could probably switch to that. |
 
 ### No longer used
