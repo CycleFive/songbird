@@ -125,6 +125,11 @@ pub mod test_data {
     /// Referenced under CC BY 3.0 -- https://creativecommons.org/licenses/by/3.0/
     pub const FILE_WEBM_TARGET: &str = "resources/Cloudkicker - Making Will Mad.webm";
 
+    /// As [`FILE_WEBM_TARGET`], 40 s of it with the cues ahead of the clusters, as in
+    /// YouTube's files.
+    pub const FILE_WEBM_CUES_FIRST_TARGET: &str =
+        "resources/Cloudkicker - Making Will Mad (cues first).webm";
+
     /// Path to a Wav source which can be read via a File.
     pub const FILE_WAV_TARGET: &str = "resources/loop.wav";
 

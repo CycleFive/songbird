@@ -1,5 +1,3 @@
-use super::util::copy_seek_to;
-
 use crate::{
     driver::tasks::message::MixerInputResultMessage,
     input::{AudioStream, AudioStreamError, Compose, Input, LiveInput, Parsed},
@@ -8,10 +6,7 @@ use crate::{
 use flume::Sender;
 use rusty_pool::ThreadPool;
 use std::{result::Result as StdResult, sync::Arc, time::Duration};
-use symphonia::core::{
-    formats::{SeekMode, SeekTo},
-    io::MediaSource,
-};
+use symphonia::core::{formats::SeekTo, io::MediaSource};
 use tokio::runtime::Handle;
 
 #[derive(Clone)]
@@ -126,9 +121,7 @@ impl BlockyTaskPool {
                 pool_clone.create(callback, Input::Lazy(rec), Some(seek_time), config);
             },
             _ => {
-                let seek_result = input
-                    .format_reader
-                    .seek(SeekMode::Accurate, copy_seek_to(&seek_time));
+                let seek_result = input.seek(seek_time);
                 input.decoder.reset();
                 drop(callback.send(MixerInputResultMessage::Seek(
                     input,

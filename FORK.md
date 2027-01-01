@@ -11,6 +11,7 @@ This is [songbird](https://github.com/serenity-rs/songbird) as [cracktunes](http
 | The Opus codec is [`opus-pure`](https://crates.io/crates/opus-pure), written in Rust. There is no C codec and no option for one. | 2026-12-31 |
 | HLS streams of fragmented MP4 play: the section their playlist's `EXT-X-MAP` names is fetched first. SoundCloud's AAC streams need it. | 2027-01-01 |
 | Received audio in encrypted (DAVE) calls decodes properly. By iircle, from upstream pull request 322, which was still open when it was merged here. | 2027-01-01 |
+| On `symphonia-0.6` only: seeking forward in a WebM stream over HTTP works, as it did with symphonia 0.5. Version 0.6.1 jumps there even when the source can only be read forwards, which ended every YouTube song that was seeked. | 2027-01-01 |
 | A seek made while a track is still loading is kept until it is ready. | 2026-12-28 |
 | YouTube streams are not fetched before yt-dlp's `available_at`, waiting up to 45 seconds. Offered upstream as pull request 317 and closed under the AI rule. | 2026-10-27 |
 | A `YoutubeDl` input looks its video up once, not twice, and its debug output leaves the stream URL out. | 2026-10-27 |
