@@ -1,3 +1,7 @@
+> This is the guide for a fork of [songbird]. It is mostly theirs, and differs in three places:
+> PRs go to the `pure-rust-opus` branch, AI tools are welcome (see [AI Usage](#ai-usage)), and issues are turned off.
+> To contribute to songbird itself, follow [their guide], which does not allow AI-written work.
+
 # Issues
 Thanks for raising a bug or feature request!
 If you're raising a bug or issue, please use the following template:
@@ -42,7 +46,7 @@ cargo make ready
 Merged PRs will be squashed into the repository under a single headline: try to tag your PR correctly, and title it with a single short sentence in the imperative mood to make your work easier to merge.
 *"Driver: Fix missing track state events"* is a good example: it explains what code was modified, the problem that was solved, and would place the description of *how* the problem was solved in the commit/PR body.
 
-If you're adding new features or utilities, please open an issue and/or speak with us on Discord to make sure that you aren't duplicating work, and are in line with the overall system architecture.
+If you're adding new features or utilities, please open a draft PR early to make sure that you aren't duplicating work, and are in line with the overall system architecture.
 
 At a high level, focus on making new features as clean and usable as possible.
 This extends to directing users away from footguns and functions with surprising effects, at the API level or by documentation.
@@ -50,11 +54,9 @@ Changes that affect or invalidate large areas of the library API will make a lot
 Focus on making sure that new feature additions are general to as many use-cases as possible: for instance, adding some queue-specific state to every audio track forces other users to pay for that additional overhead even when they aren't using this feature.
 
 ## Breaking changes
-Breaking changes (in API or API semantics) must be made to target the `"next"` branch.
-Commits here will be released in the next breaking semantic version (i.e., 0.1.7 -> 0.2.0, 1.3.2 -> 2.0.0).
+All PRs to this fork target `pure-rust-opus`. Leave `current` alone: it is an exact copy of upstream's.
 
-Bugfixes and new features which do not break semantic versioning should target `"current"`.
-Patches will be folded into more incremental patch updates (i.e., 1.3.2 -> 1.3.3) while new features will trigger minor updates (i.e., 1.3.2 -> 1.4.0).
+The fork makes no releases of its own, and projects pin a commit, so a breaking change is allowed. Say clearly in the PR what breaks.
 
 ## Documentation and naming
 Doc-comments, comments, and item names should be written in British English where possible.
@@ -77,11 +79,13 @@ Your code must be formatted using `cargo +nightly fmt --all`, and must not add a
 These commands are included in `cargo make ready`.
 
 # AI Usage
-Line-based autocomplete tools (such as GitHub Copilot's inline suggestions) are acceptable to use when contributing to this project.
+AI tools are welcome here, for code, documentation and everything else.
 
-However, generating entire functions, structs, or other substantial code blocks using AI tools is not permitted. Similarly, using LLMs to write documentation, comments, or other prose content is not allowed.
-
-All contributions should represent your own understanding and work. AI tools may assist with syntax and boilerplate, but the logic, design, and written content must be your own.
+* Say so in your PR, in a sentence and in your own words.
+* Understand what you send, and be able to explain it.
+* Test it, and say what you tested. Don't claim testing that wasn't done.
 
 [cargo make]: https://github.com/sagiegurari/cargo-make
 [our architecture document]: ARCHITECTURE.md
+[songbird]: https://github.com/serenity-rs/songbird
+[their guide]: https://github.com/serenity-rs/songbird/blob/current/CONTRIBUTING.md

@@ -4,6 +4,21 @@
 
 ![](songbird.png)
 
+## About this fork
+This fork exists due to the stance Songbird has taken on the use of AI tools for the development of their project which has made it necessary to maintain my own fork in order to have timely bug fixes and feature updates I desired for the development of my own projects.
+
+[FORK.md](FORK.md) lists what is different. To use it:
+
+```toml
+[dependencies.songbird]
+git = "https://github.com/CycleFive/songbird"
+branch = "pure-rust-opus"
+```
+
+The badges, and the version on crates.io, are upstream's.
+
+## About Songbird
+
 Songbird is an async, cross-library compatible voice system for Discord, written in Rust.
 The library offers:
  * A standalone gateway frontend compatible with [serenity] and [twilight] using the
