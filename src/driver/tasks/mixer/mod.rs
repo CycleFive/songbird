@@ -632,7 +632,9 @@ impl Mixer {
 
         if conn.dave_protocol_version.load(Ordering::Relaxed) != 0 {
             if let Some(ref mut dave_session) = *conn.dave_session.write().unwrap() {
-                if dave_session.is_ready() {
+                // Stays true while a transition is pending: the old key is used until
+                // Discord says that everyone has the new one.
+                if dave_session.can_encrypt() {
                     let encrypted = dave_session
                         .encrypt_opus(
                             &payload[first_payload_byte..first_payload_byte + payload_len],

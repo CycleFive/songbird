@@ -236,9 +236,10 @@ impl UdpRx {
                             Err(
                                 davey::errors::DecryptError::NoDecryptorForUser
                                 | davey::errors::DecryptError::DecryptionFailed(
-                                    davey::errors::DecryptorDecryptError::NoValidCryptorFound {
-                                        ..
-                                    },
+                                    davey::errors::DecryptorDecryptError::MissingKeyRatchet
+                                    | davey::errors::DecryptorDecryptError::InvalidNonce
+                                    | davey::errors::DecryptorDecryptError::MissingCryptor
+                                    | davey::errors::DecryptorDecryptError::DecryptionFailure,
                                 ),
                             ) => {
                                 // Silently drop encrypted packets for users whose ratchets are not configured yet.

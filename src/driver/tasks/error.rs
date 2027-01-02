@@ -109,6 +109,33 @@ impl From<WsError> for Error {
     }
 }
 
+/// Why a change of the group, and so of its keys, could not be followed.
+#[derive(Debug)]
+#[expect(dead_code, reason = "only logged, through Debug")]
+pub(crate) enum DaveTransitionError {
+    Commit(davey::errors::ProcessCommitError),
+    Welcome(davey::errors::ProcessWelcomeError),
+    Transition(davey::errors::TransitionError),
+}
+
+impl From<davey::errors::ProcessCommitError> for DaveTransitionError {
+    fn from(e: davey::errors::ProcessCommitError) -> Self {
+        Self::Commit(e)
+    }
+}
+
+impl From<davey::errors::ProcessWelcomeError> for DaveTransitionError {
+    fn from(e: davey::errors::ProcessWelcomeError) -> Self {
+        Self::Welcome(e)
+    }
+}
+
+impl From<davey::errors::TransitionError> for DaveTransitionError {
+    fn from(e: davey::errors::TransitionError) -> Self {
+        Self::Transition(e)
+    }
+}
+
 #[derive(Debug)]
 #[non_exhaustive]
 pub enum DaveReinitError {

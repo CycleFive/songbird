@@ -1,6 +1,6 @@
 use super::message::*;
 use crate::{
-    driver::tasks::error::DaveReinitError,
+    driver::tasks::error::{DaveReinitError, DaveTransitionError},
     events::CoreContext,
     model::{
         payload::{Heartbeat, Speaking},
@@ -301,6 +301,14 @@ impl AuxNetwork {
                 self.dave_pending_transitions
                     .insert(ev.transition_id, ev.protocol_version);
 
+                if let Some(ref mut dave_session) = *self.dave_session.write().unwrap() {
+                    if let Err(e) =
+                        dave_session.prepare_transition(ev.transition_id, ev.protocol_version)
+                    {
+                        warn!(error = ?e, "failed to prepare DAVE transition");
+                    }
+                }
+
                 if ev.transition_id == 0 {
                     self.execute_dave_transition(ev.transition_id);
                 } else if ev.protocol_version == 0 {
@@ -342,18 +350,13 @@ impl AuxNetwork {
                     DaveMlsProposalsOperationType::Append => davey::ProposalsOperationType::APPEND,
                     DaveMlsProposalsOperationType::Revoke => davey::ProposalsOperationType::REVOKE,
                 };
+                let recognized = self.recognized_user_ids();
                 let result = if let Some(ref mut dave_session) = *self.dave_session.write().unwrap()
                 {
                     match dave_session.process_proposals(
                         operation_type,
                         &ev.proposals,
-                        Some(
-                            &self
-                                .recognized_user_ids
-                                .iter()
-                                .map(|u| u.0)
-                                .collect::<Vec<_>>(),
-                        ),
+                        Some(&recognized),
                     ) {
                         Ok(result) => result,
                         Err(e) => {
@@ -375,16 +378,14 @@ impl AuxNetwork {
                 }
             },
             GatewayEvent::DaveMlsAnnounceCommitTransition(ev) => {
-                match self.dave_process_commit(&ev.commit_message) {
+                match self.dave_process_commit(&ev.commit_message, ev.transition_id) {
                     Some(Ok(())) if ev.transition_id != 0 => {
-                        let protocol_version = self.dave_protocol_version.load(Ordering::Relaxed);
-
-                        self.dave_pending_transitions
-                            .insert(ev.transition_id, protocol_version);
                         self.ws_client
                             .send_json(&GatewayEvent::from(DaveTransitionReady {
                                 transition_id: ev.transition_id,
-                                protocol_version,
+                                protocol_version: self
+                                    .dave_protocol_version
+                                    .load(Ordering::Relaxed),
                             }))
                             .await?;
                     },
@@ -406,16 +407,14 @@ impl AuxNetwork {
                     Some(Ok(())) | None => {},
                 }
             },
-            GatewayEvent::DaveMlsWelcome(ev) => match self.dave_process_welcome(&ev.welcome) {
+            GatewayEvent::DaveMlsWelcome(ev) => match self
+                .dave_process_welcome(&ev.welcome, ev.transition_id)
+            {
                 Some(Ok(())) if ev.transition_id != 0 => {
-                    let protocol_version = self.dave_protocol_version.load(Ordering::Relaxed);
-
-                    self.dave_pending_transitions
-                        .insert(ev.transition_id, protocol_version);
                     self.ws_client
                         .send_json(&GatewayEvent::from(DaveTransitionReady {
                             transition_id: ev.transition_id,
-                            protocol_version,
+                            protocol_version: self.dave_protocol_version.load(Ordering::Relaxed),
                         }))
                         .await?;
                 },
@@ -445,24 +444,67 @@ impl AuxNetwork {
         Ok(())
     }
 
+    fn recognized_user_ids(&self) -> Vec<u64> {
+        self.recognized_user_ids.iter().map(|u| u.0).collect()
+    }
+
+    /// Takes in a commit, and prepares its keys for the transition.
+    ///
+    /// `None` if there is nothing to do: no session, or a commit that does not
+    /// concern us.
     fn dave_process_commit(
         &mut self,
         commit_message: &[u8],
-    ) -> Option<Result<(), davey::errors::ProcessCommitError>> {
-        let mut dave_session_lock = self.dave_session.write().unwrap();
-        let dave_session = (*dave_session_lock).as_mut()?;
+        transition_id: u16,
+    ) -> Option<Result<(), DaveTransitionError>> {
+        let recognized = self.recognized_user_ids();
+        let result = {
+            let mut dave_session_lock = self.dave_session.write().unwrap();
+            let dave_session = (*dave_session_lock).as_mut()?;
+            dave_session.process_commit(commit_message, Some(&recognized))
+        };
 
-        Some(dave_session.process_commit(commit_message))
+        match result {
+            Ok(true) => Some(self.prepare_dave_transition(transition_id)),
+            Ok(false) => None,
+            Err(e) => Some(Err(e.into())),
+        }
     }
 
     fn dave_process_welcome(
         &mut self,
         welcome: &[u8],
-    ) -> Option<Result<(), davey::errors::ProcessWelcomeError>> {
-        let mut dave_session_lock = self.dave_session.write().unwrap();
-        let dave_session = (*dave_session_lock).as_mut()?;
+        transition_id: u16,
+    ) -> Option<Result<(), DaveTransitionError>> {
+        let recognized = self.recognized_user_ids();
+        let result = {
+            let mut dave_session_lock = self.dave_session.write().unwrap();
+            let dave_session = (*dave_session_lock).as_mut()?;
+            dave_session.process_welcome(welcome, Some(&recognized))
+        };
 
-        Some(dave_session.process_welcome(welcome))
+        Some(match result {
+            Ok(()) => self.prepare_dave_transition(transition_id),
+            Err(e) => Err(e.into()),
+        })
+    }
+
+    /// Makes the new group's keys ready. Others can be heard with theirs from now
+    /// on, but we send with ours only once the transition is executed: at once for
+    /// transition 0, otherwise when Discord says so.
+    fn prepare_dave_transition(&mut self, transition_id: u16) -> Result<(), DaveTransitionError> {
+        let protocol_version = self.dave_protocol_version.load(Ordering::Relaxed);
+
+        if let Some(ref mut dave_session) = *self.dave_session.write().unwrap() {
+            dave_session.prepare_transition(transition_id, protocol_version)?;
+        }
+
+        if transition_id != 0 {
+            self.dave_pending_transitions
+                .insert(transition_id, protocol_version);
+        }
+
+        Ok(())
     }
 
     async fn reinit_dave_session(&mut self) -> Result<(), DaveReinitError> {
@@ -509,9 +551,16 @@ impl AuxNetwork {
         self.dave_protocol_version
             .store(new_version, Ordering::Relaxed);
 
-        // Upgraded from transport-only encryption
-        if transition_id > 0 && old_version == 0 && new_version != 0 {
-            if let Some(ref mut dave_session) = *self.dave_session.write().unwrap() {
+        if let Some(ref mut dave_session) = *self.dave_session.write().unwrap() {
+            // Transition 0 was executed when it was prepared.
+            if transition_id != 0 {
+                if let Err(e) = dave_session.execute_transition(transition_id) {
+                    warn!(error = ?e, "failed to execute DAVE transition");
+                }
+            }
+
+            // Upgraded from transport-only encryption
+            if transition_id > 0 && old_version == 0 && new_version != 0 {
                 dave_session.set_passthrough_mode(true, Some(10));
             }
         }
